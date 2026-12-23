@@ -1,0 +1,659 @@
+<div class="panel-root">
+  <!-- Compact warm header -->
+  <header class="panel-header" data-tauri-drag-region>
+    <div class="brand-row">
+      <img
+        src="assets/sprites/idle.png"
+        alt=""
+        class="mini-avatar pixel-art"
+        aria-hidden="true"
+      />
+      <div class="brand-text">
+        @if (!editingName()) {
+          <div class="name-line">
+            <h1 class="pet-title">{{ state().pet.name }}</h1>
+            <button type="button" class="text-btn" (click)="startRename()" title="Rename companion">
+              Rename
+            </button>
+          </div>
+        } @else {
+          <div class="rename-row">
+            <input
+              type="text"
+              class="rename-input"
+              maxlength="24"
+              [ngModel]="draftName()"
+              (ngModelChange)="draftName.set($event)"
+              (keydown.enter)="saveRename()"
+              (keydown.escape)="cancelRename()"
+              aria-label="Companion name"
+            />
+            <button type="button" class="mini-pill" (click)="saveRename()">Save</button>
+          </div>
+        }
+        <p class="subtitle">
+          Since {{ progression.adoptionDateLabel() }} · {{ progression.timeTogetherLabel() }}
+        </p>
+      </div>
+    </div>
+
+    <div class="header-actions">
+      <button
+        type="button"
+        class="icon-btn"
+        [class.active]="state().context.meetingMode"
+        (click)="toggleMeetingMode(!state().context.meetingMode)"
+        title="Meeting mode"
+      >
+        {{ state().context.meetingMode ? 'In meeting' : 'Meeting' }}
+      </button>
+      <button type="button" class="close-btn" (click)="closePanel()" aria-label="Close panel">
+        ×
+      </button>
+    </div>
+  </header>
+
+  <!-- Navigation tabs -->
+  <nav class="tab-bar" role="tablist">
+    <button
+      type="button"
+      role="tab"
+      [class.active]="activeTab() === 'companion'"
+      [attr.aria-selected]="activeTab() === 'companion'"
+      (click)="selectTab('companion')"
+    >
+      Companion
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [class.active]="activeTab() === 'focus'"
+      [attr.aria-selected]="activeTab() === 'focus'"
+      (click)="selectTab('focus')"
+    >
+      Focus
+      @if (focusTimer.isActive()) {
+        <span class="tab-dot"></span>
+      }
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [class.active]="activeTab() === 'today'"
+      [attr.aria-selected]="activeTab() === 'today'"
+      (click)="selectTab('today')"
+    >
+      Today
+    </button>
+    <button
+      type="button"
+      role="tab"
+      [class.active]="activeTab() === 'settings'"
+      [attr.aria-selected]="activeTab() === 'settings'"
+      (click)="selectTab('settings')"
+    >
+      Settings
+    </button>
+  </nav>
+
+  <!-- Gentle contextual notices (breaks / celebrations / discoveries) -->
+  @if (workday.activeReminder(); as rem) {
+    <div class="notice-strip sage">
+      <div class="notice-copy">
+        <strong>{{ rem.title }}</strong>
+        <span>{{ rem.message }}</span>
+      </div>
+      <div class="notice-actions">
+        <button type="button" class="mini-pill primary" (click)="workday.dismissReminder(true)">
+          Done
+        </button>
+        <button type="button" class="mini-pill" (click)="workday.snoozeReminder(10)">
+          10m
+        </button>
+        <button type="button" class="text-btn" (click)="workday.dismissReminder(false)">
+          Dismiss
+        </button>
+      </div>
+    </div>
+  }
+
+  @if (workday.endOfDayBanner(); as eod) {
+    <div class="notice-strip caramel">
+      <span>{{ eod }}</span>
+      <button type="button" class="text-btn" (click)="workday.dismissEndOfDayBanner()">Close</button>
+    </div>
+  }
+
+  @if (actionFeedback(); as fb) {
+    <div class="toast-line">{{ fb }}</div>
+  }
+
+  <!-- Tab Body -->
+  <main class="panel-body">
+    <!-- TAB 1: COMPANION -->
+    @if (activeTab() === 'companion') {
+      <section class="section">
+        <div class="action-grid">
+          <button
+            type="button"
+            class="tactile-action"
+            (click)="triggerAction('pet', '')"
+          >
+            <span class="action-title">Pet</span>
+          </button>
+
+          <button
+            type="button"
+            class="tactile-action"
+            (click)="triggerAction('treat', '')"
+          >
+            <span class="action-title">Treat</span>
+          </button>
+
+          <button
+            type="button"
+            class="tactile-action"
+            (click)="triggerAction('ball', '')"
+          >
+            <span class="action-title">Fetch</span>
+          </button>
+
+          <button
+            type="button"
+            class="tactile-action"
+            (click)="triggerAction('sleep', '')"
+          >
+            <span class="action-title">{{ isSleeping() ? 'Wake' : 'Nap' }}</span>
+          </button>
+        </div>
+      </section>
+
+      @if (progression.discoveryNote(); as note) {
+        <div class="journal-note">
+          <p>{{ note }}</p>
+          <button type="button" class="text-btn" (click)="progression.dismissDiscovery()">
+            Dismiss
+          </button>
+        </div>
+      }
+
+      <section class="section">
+        <div class="section-head">
+          <h2>Accessories</h2>
+          @if (progression.nextUnlock(); as nextAcc) {
+            <span class="muted">Next: {{ nextAcc.name }}</span>
+          }
+        </div>
+
+        <div class="accessory-list">
+          <button
+            type="button"
+            class="accessory-row"
+            [class.equipped]="state().pet.equippedAccessoryId === null"
+            (click)="equipAccessory(null)"
+          >
+            <span class="acc-name">None</span>
+            <span class="acc-meta">{{ state().pet.equippedAccessoryId === null ? 'On' : '' }}</span>
+          </button>
+
+          @for (acc of accessories; track acc.id) {
+            @let unlocked = unlockedSet().has(acc.id);
+            @let equipped = state().pet.equippedAccessoryId === acc.id;
+            <button
+              type="button"
+              class="accessory-row"
+              [class.equipped]="equipped"
+              [class.locked]="!unlocked"
+              [disabled]="!unlocked"
+              (click)="equipAccessory(acc.id)"
+            >
+              <span class="acc-name">{{ acc.name }}</span>
+              <span class="acc-meta">
+                @if (equipped) {
+                  On
+                } @else if (!unlocked) {
+                  Locked
+                }
+              </span>
+            </button>
+          }
+        </div>
+      </section>
+
+      <footer class="adoption-foot">
+        <span>{{ petMachine.statusCaption() }}</span>
+        <span>{{ state().pet.totalPets }} pets · {{ state().pet.totalTreats }} treats</span>
+      </footer>
+    }
+
+    <!-- TAB 2: FOCUS -->
+    @if (activeTab() === 'focus') {
+      <section class="section focus-stage">
+        <div class="timer-display">
+          <span class="timer-digits">{{ focusTimer.formattedRemaining() }}</span>
+          @if (focusTimer.isRunning()) {
+            <span class="timer-caption">{{ state().pet.name }} is resting</span>
+          } @else if (focusTimer.status() === 'paused') {
+            <span class="timer-caption">Paused</span>
+          }
+        </div>
+
+        <div class="progress-track">
+          <div class="progress-fill sage" [style.width.%]="focusTimer.progressPercent()"></div>
+        </div>
+
+        <div class="preset-row">
+          @for (mins of focusPresets; track mins) {
+            <button
+              type="button"
+              class="preset-btn"
+              [class.active]="focusTimer.selectedMinutes() === mins"
+              [disabled]="focusTimer.isActive()"
+              (click)="selectFocusDuration(mins)"
+            >
+              {{ mins }}m
+            </button>
+          }
+        </div>
+
+        <div class="focus-controls">
+          @if (focusTimer.status() === 'idle') {
+            <button type="button" class="primary-btn" (click)="startFocus()">
+              Start
+            </button>
+          } @else if (focusTimer.status() === 'running') {
+            <button type="button" class="secondary-btn" (click)="pauseFocus()">Pause</button>
+            <button type="button" class="ghost-btn" (click)="cancelFocus()">Cancel</button>
+          } @else {
+            <button type="button" class="primary-btn" (click)="resumeFocus()">Resume</button>
+            <button type="button" class="ghost-btn" (click)="cancelFocus()">Cancel</button>
+          }
+        </div>
+
+        @if (focusTimer.lastCompletedBanner(); as doneMsg) {
+          <div class="journal-note">
+            <p>{{ doneMsg }}</p>
+            <button type="button" class="text-btn" (click)="focusTimer.dismissBanner()">Dismiss</button>
+          </div>
+        }
+      </section>
+
+      <section class="section">
+        <div class="stat-strip">
+          <div class="stat-cell">
+            <span class="stat-val">{{ focusTimer.todayFocusMinutes() }}m</span>
+            <span class="stat-lbl">Today</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-val">{{ state().focus.completedSessions }}</span>
+            <span class="stat-lbl">Sessions</span>
+          </div>
+        </div>
+      </section>
+    }
+
+    <!-- TAB 3: TODAY -->
+    @if (activeTab() === 'today') {
+      @let wd = workday.workdaySummary();
+      <section class="section">
+        <div class="section-head">
+          <h2>Workday</h2>
+          <span class="muted">{{ state().workday.startTime }} – {{ state().workday.endTime }}</span>
+        </div>
+
+        @if (wd.enabled) {
+          <div class="workday-card">
+            <div class="workday-row">
+              <strong class="workday-remaining">{{ wd.remainingLabel }}</strong>
+              <span class="muted">{{ wd.progressPercent }}%</span>
+            </div>
+            <div class="progress-track">
+              <div class="progress-fill caramel" [style.width.%]="wd.progressPercent"></div>
+            </div>
+          </div>
+        } @else {
+          <p class="muted">Workday hours off.</p>
+        }
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>Reminders</h2>
+          <button
+            type="button"
+            class="text-btn"
+            (click)="triggerAction('stretch', '')"
+          >
+            Stretch
+          </button>
+        </div>
+
+        <label class="toggle-row">
+          <span>
+            <strong>Stretch</strong>
+            <small>Every {{ state().reminders.stretchIntervalMinutes }}m</small>
+          </span>
+          <input
+            type="checkbox"
+            [ngModel]="state().reminders.stretchEnabled"
+            (ngModelChange)="updateReminders({ stretchEnabled: $event })"
+          />
+        </label>
+
+        <label class="toggle-row">
+          <span>
+            <strong>Water</strong>
+            <small>Every {{ state().reminders.waterIntervalMinutes }}m</small>
+          </span>
+          <input
+            type="checkbox"
+            [ngModel]="state().reminders.waterEnabled"
+            (ngModelChange)="updateReminders({ waterEnabled: $event })"
+          />
+        </label>
+      </section>
+
+      <section class="section">
+        <div class="section-head">
+          <h2>Summary</h2>
+        </div>
+        <div class="stat-strip three">
+          <div class="stat-cell">
+            <span class="stat-val">{{ focusTimer.todayFocusMinutes() }}m</span>
+            <span class="stat-lbl">Focus</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-val">{{ workday.breaksTakenToday() }}</span>
+            <span class="stat-lbl">Breaks</span>
+          </div>
+          <div class="stat-cell">
+            <span class="stat-val">{{ state().pet.totalPets + state().pet.totalTreats }}</span>
+            <span class="stat-lbl">Interactions</span>
+          </div>
+        </div>
+      </section>
+    }
+
+    <!-- TAB 4: SETTINGS -->
+    @if (activeTab() === 'settings') {
+      <section class="section">
+        <h2>Window</h2>
+
+        <div class="field-row">
+          <span>Size</span>
+          <div class="segmented">
+            @for (opt of sizeOptions; track opt.value) {
+              <button
+                type="button"
+                [class.active]="state().window.size === opt.value"
+                (click)="setSize(opt.value)"
+              >
+                {{ opt.label }}
+              </button>
+            }
+          </div>
+        </div>
+
+        <div class="field-row">
+          <span>Theme</span>
+          <div class="segmented">
+            <button
+              type="button"
+              [class.active]="state().preferences.theme === 'light'"
+              (click)="setTheme('light')"
+            >
+              Light
+            </button>
+            <button
+              type="button"
+              [class.active]="state().preferences.theme === 'dark'"
+              (click)="setTheme('dark')"
+            >
+              Dark
+            </button>
+          </div>
+        </div>
+
+        <label class="toggle-row">
+          <span>Always on top</span>
+          <input
+            type="checkbox"
+            [ngModel]="state().window.alwaysOnTop"
+            (ngModelChange)="toggleAlwaysOnTop($event)"
+          />
+        </label>
+
+        <label class="toggle-row">
+          <span>
+            <strong>Click-through</strong>
+            <small>Disable from system tray</small>
+          </span>
+          <input
+            type="checkbox"
+            [ngModel]="state().window.clickThrough"
+            (ngModelChange)="toggleClickThrough($event)"
+          />
+        </label>
+
+        <div class="field-row">
+          <span>Toggle shortcut</span>
+          <div class="inline-input">
+            <input
+              type="text"
+              class="compact-input"
+              [ngModel]="draftShortcut()"
+              (ngModelChange)="draftShortcut.set($event)"
+              placeholder="Ctrl+Shift+P"
+            />
+            <button type="button" class="mini-pill" (click)="applyShortcut()">Set</button>
+          </div>
+        </div>
+        @if (persistence.shortcutError(); as err) {
+          <p class="error-note">{{ err }}</p>
+        }
+
+        <label class="toggle-row">
+          <span>Launch at startup</span>
+          <input
+            type="checkbox"
+            [ngModel]="state().preferences.launchAtStartup"
+            (ngModelChange)="toggleAutostart($event)"
+          />
+        </label>
+
+        <div class="field-row">
+          <span>Visibility</span>
+          <button type="button" class="mini-pill" (click)="toggleCompanionVisible()">
+            {{ state().window.visible ? 'Hide' : 'Show' }}
+          </button>
+        </div>
+      </section>
+
+      <section class="section">
+        <h2>Workday &amp; Reminders</h2>
+
+        <label class="toggle-row">
+          <span>Workday countdown</span>
+          <input
+            type="checkbox"
+            [ngModel]="state().workday.enabled"
+            (ngModelChange)="updateWorkday({ enabled: $event })"
+          />
+        </label>
+
+        <div class="time-pair">
+          <label>
+            <span>Start</span>
+            <input
+              type="time"
+              class="compact-input"
+              [ngModel]="state().workday.startTime"
+              (ngModelChange)="updateWorkday({ startTime: $event })"
+            />
+          </label>
+          <label>
+            <span>End</span>
+            <input
+              type="time"
+              class="compact-input"
+              [ngModel]="state().workday.endTime"
+              (ngModelChange)="updateWorkday({ endTime: $event })"
+            />
+          </label>
+        </div>
+
+        <div class="time-pair">
+          <div class="stepper-field">
+            <span>Stretch (min)</span>
+            <div class="stepper">
+              <button
+                type="button"
+                class="step-btn"
+                aria-label="Decrease stretch interval"
+                (click)="stepStretch(-5)"
+              >−</button>
+              <input
+                type="number"
+                min="15"
+                max="240"
+                class="stepper-input"
+                [ngModel]="state().reminders.stretchIntervalMinutes"
+                (ngModelChange)="updateReminders({ stretchIntervalMinutes: clamp(+$event, 15, 240) })"
+              />
+              <button
+                type="button"
+                class="step-btn"
+                aria-label="Increase stretch interval"
+                (click)="stepStretch(5)"
+              >+</button>
+            </div>
+          </div>
+
+          <div class="stepper-field">
+            <span>Water (min)</span>
+            <div class="stepper">
+              <button
+                type="button"
+                class="step-btn"
+                aria-label="Decrease water interval"
+                (click)="stepWater(-5)"
+              >−</button>
+              <input
+                type="number"
+                min="15"
+                max="240"
+                class="stepper-input"
+                [ngModel]="state().reminders.waterIntervalMinutes"
+                (ngModelChange)="updateReminders({ waterIntervalMinutes: clamp(+$event, 15, 240) })"
+              />
+              <button
+                type="button"
+                class="step-btn"
+                aria-label="Increase water interval"
+                (click)="stepWater(5)"
+              >+</button>
+            </div>
+          </div>
+        </div>
+
+        <label class="toggle-row">
+          <span>Quiet hours</span>
+          <input
+            type="checkbox"
+            [ngModel]="state().reminders.quietHoursEnabled"
+            (ngModelChange)="updateReminders({ quietHoursEnabled: $event })"
+          />
+        </label>
+
+        @if (state().reminders.quietHoursEnabled) {
+          <div class="time-pair">
+            <label>
+              <span>From</span>
+              <input
+                type="time"
+                class="compact-input"
+                [ngModel]="state().reminders.quietStart"
+                (ngModelChange)="updateReminders({ quietStart: $event })"
+              />
+            </label>
+            <label>
+              <span>Until</span>
+              <input
+                type="time"
+                class="compact-input"
+                [ngModel]="state().reminders.quietEnd"
+                (ngModelChange)="updateReminders({ quietEnd: $event })"
+              />
+            </label>
+          </div>
+        }
+      </section>
+
+      <section class="section">
+        <h2>System &amp; Meetings</h2>
+        <p class="privacy-note">
+          Checked locally on your PC. No input or screen data is collected.
+        </p>
+
+        <label class="toggle-row">
+          <span>Sleep when idle</span>
+          <input
+            type="checkbox"
+            [ngModel]="state().context.allowIdleDetection"
+            (ngModelChange)="updateContext({ allowIdleDetection: $event })"
+          />
+        </label>
+
+        @if (state().context.allowIdleDetection) {
+          <div class="field-row">
+            <span>Idle delay (min)</span>
+            <div class="stepper compact">
+              <button
+                type="button"
+                class="step-btn"
+                aria-label="Decrease idle delay"
+                (click)="stepIdleDelay(-1)"
+              >−</button>
+              <input
+                type="number"
+                min="1"
+                max="60"
+                class="stepper-input"
+                [ngModel]="state().context.idleSleepMinutes"
+                (ngModelChange)="updateContext({ idleSleepMinutes: clamp(+$event, 1, 60) })"
+              />
+              <button
+                type="button"
+                class="step-btn"
+                aria-label="Increase idle delay"
+                (click)="stepIdleDelay(1)"
+              >+</button>
+            </div>
+          </div>
+        }
+
+        <label class="toggle-row">
+          <span>Hide during meetings</span>
+          <input
+            type="checkbox"
+            [ngModel]="state().context.allowForegroundAppDetection"
+            (ngModelChange)="updateContext({ allowForegroundAppDetection: $event })"
+          />
+        </label>
+
+        @if (state().context.allowForegroundAppDetection) {
+          <div class="inline-input full">
+            <input
+              type="text"
+              class="compact-input"
+              [ngModel]="draftMeetingApps()"
+              (ngModelChange)="draftMeetingApps.set($event)"
+              placeholder="ms-teams.exe, zoom.exe"
+            />
+            <button type="button" class="mini-pill" (click)="saveMeetingApps()">Save</button>
+          </div>
+        }
+      </section>
+    }
+  </main>
+</div>

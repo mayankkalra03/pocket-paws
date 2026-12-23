@@ -1,0 +1,138 @@
+/* Pocket Paws — Warm, Tactile, Understated Visual System */
+
+:root {
+  color-scheme: light;
+  /* Light Theme — Warm Paper & Espresso */
+  --pp-bg: #F4EFE5;
+  --pp-surface: #E8DFCF;
+  --pp-surface-elevated: #FAF6EE;
+  --pp-surface-hover: #EFE7D8;
+  --pp-ink: #302A24;
+  --pp-ink-muted: #6C645B;
+  --pp-ink-subtle: #918B82;
+  --pp-sage: #879B83;
+  --pp-sage-strong: #6A8066;
+  --pp-sage-soft: rgba(135, 155, 131, 0.16);
+  --pp-caramel: #C49358;
+  --pp-caramel-strong: #A9773E;
+  --pp-caramel-soft: rgba(196, 147, 88, 0.16);
+  --pp-border: rgba(48, 42, 36, 0.12);
+  --pp-border-strong: rgba(48, 42, 36, 0.22);
+  --pp-danger: #B35547;
+  --pp-danger-soft: rgba(179, 85, 71, 0.13);
+  --pp-shadow: 0 8px 24px rgba(48, 42, 36, 0.12);
+
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-ui: 'DM Sans', 'Segoe UI', system-ui, -apple-system, sans-serif;
+
+  --radius-sm: 6px;
+  --radius-md: 10px;
+  --radius-lg: 14px;
+}
+
+[data-theme='dark'] {
+  color-scheme: dark;
+  /* Dark Theme — Cozy Evening Study (same warm tactile personality) */
+  --pp-bg: #231F1B;
+  --pp-surface: #2D2722;
+  --pp-surface-elevated: #362F29;
+  --pp-surface-hover: #3F3730;
+  --pp-ink: #EFE8DC;
+  --pp-ink-muted: #B9B0A4;
+  --pp-ink-subtle: #8B8378;
+  --pp-sage: #93AA8E;
+  --pp-sage-strong: #A9BF9F;
+  --pp-sage-soft: rgba(147, 170, 142, 0.18);
+  --pp-caramel: #D4A367;
+  --pp-caramel-strong: #E2B479;
+  --pp-caramel-soft: rgba(212, 163, 103, 0.18);
+  --pp-border: rgba(239, 232, 220, 0.11);
+  --pp-border-strong: rgba(239, 232, 220, 0.22);
+  --pp-danger: #D17365;
+  --pp-danger-soft: rgba(209, 115, 101, 0.16);
+  --pp-shadow: 0 10px 28px rgba(0, 0, 0, 0.36);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  height: 100%;
+  background: transparent;
+  color: var(--pp-ink);
+  font-family: var(--font-ui);
+  font-size: 13px;
+  line-height: 1.45;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+  overflow: hidden;
+}
+
+button,
+input,
+select {
+  font-family: inherit;
+  font-size: inherit;
+  color: inherit;
+}
+
+button {
+  cursor: pointer;
+  border: none;
+  background: transparent;
+  padding: 0;
+}
+
+button:focus-visible,
+input:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--pp-caramel);
+  outline-offset: 2px;
+}
+
+/* Remove jarring native number spinners & soften time-picker icon */
+input[type='number']::-webkit-inner-spin-button,
+input[type='number']::-webkit-outer-spin-button {
+  -webkit-appearance: none;
+  margin: 0;
+}
+
+input[type='number'] {
+  -moz-appearance: textfield;
+  appearance: textfield;
+}
+
+input[type='time']::-webkit-calendar-picker-indicator {
+  opacity: 0.6;
+  cursor: pointer;
+  transition: opacity 140ms ease;
+}
+
+input[type='time']::-webkit-calendar-picker-indicator:hover {
+  opacity: 0.95;
+}
+
+/* Crisp pixel art rendering */
+.pixel-art {
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+}
+
+/* Subtle custom scrollbars for panel content */
+::-webkit-scrollbar {
+  width: 6px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: var(--pp-border-strong);
+  border-radius: 999px;
+}

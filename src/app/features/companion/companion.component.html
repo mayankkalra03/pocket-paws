@@ -1,0 +1,47 @@
+<div
+  class="companion-shell"
+  [class.preview-stage]="!isTauri"
+  [class.is-hidden]="isEffectivelyHidden()"
+>
+  <div
+    class="pet-stage"
+    [style.width.px]="logicalSize()"
+    [style.height.px]="logicalSize()"
+    (mouseenter)="onPointerEnter()"
+    (mouseleave)="onPointerLeave()"
+    (mousemove)="onPointerMove($event)"
+    (mousedown)="onPointerDown($event)"
+    (mouseup)="onPointerUp($event)"
+    (contextmenu)="onContextMenu($event)"
+  >
+    <canvas
+      #petCanvas
+      class="pet-canvas pixel-art"
+      [style.width.px]="logicalSize()"
+      [style.height.px]="logicalSize()"
+      [attr.aria-label]="petName() + ' the golden retriever companion'"
+      role="img"
+    ></canvas>
+
+    @if (loadError()) {
+      <div class="fallback-pill">{{ loadError() }}</div>
+    }
+
+    @if (focusTimer.isActive()) {
+      <div class="focus-chip" title="Focus timer">
+        <span class="dot"></span>
+        <span>{{ focusTimer.formattedRemaining() }}</span>
+      </div>
+    }
+  </div>
+
+  @if (!isTauri && previewPanelOpen()) {
+    <div class="preview-panel-dock">
+      <pp-panel
+        [embedded]="true"
+        (closeRequested)="previewPanelOpen.set(false)"
+        (localPetAction)="handlePetAction($event)"
+      ></pp-panel>
+    </div>
+  }
+</div>
