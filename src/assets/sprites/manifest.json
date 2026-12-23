@@ -1,0 +1,88 @@
+{
+  "version": 1,
+  "frameWidth": 48,
+  "frameHeight": 48,
+  "pixelArt": true,
+  "animations": {
+    "idle": {
+      "file": "assets/sprites/idle.png",
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "blink": {
+      "file": "assets/sprites/blink.png",
+      "frames": 3,
+      "fps": 8,
+      "loop": false
+    },
+    "sit": {
+      "file": "assets/sprites/sit.png",
+      "frames": 4,
+      "fps": 3,
+      "loop": true
+    },
+    "walk": {
+      "file": "assets/sprites/walk.png",
+      "frames": 6,
+      "fps": 8,
+      "loop": true
+    },
+    "sleep": {
+      "file": "assets/sprites/sleep.png",
+      "frames": 4,
+      "fps": 2,
+      "loop": true
+    },
+    "tail_wag": {
+      "file": "assets/sprites/tail_wag.png",
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "stretch": {
+      "file": "assets/sprites/stretch.png",
+      "frames": 5,
+      "fps": 4,
+      "loop": false
+    },
+    "happy": {
+      "file": "assets/sprites/happy.png",
+      "frames": 4,
+      "fps": 8,
+      "loop": true
+    },
+    "eating": {
+      "file": "assets/sprites/eating.png",
+      "frames": 6,
+      "fps": 6,
+      "loop": false
+    },
+    "playing": {
+      "file": "assets/sprites/playing.png",
+      "frames": 6,
+      "fps": 8,
+      "loop": false
+    },
+    "curious": {
+      "file": "assets/sprites/curious.png",
+      "frames": 3,
+      "fps": 4,
+      "loop": true
+    }
+  },
+  "accessories": {
+    "sage-collar": {
+      "file": "assets/sprites/acc-sage-collar.png"
+    },
+    "red-bandana": {
+      "file": "assets/sprites/acc-red-bandana.png"
+    },
+    "caramel-bowtie": {
+      "file": "assets/sprites/acc-caramel-bowtie.png"
+    },
+    "cozy-scarf": {
+      "file": "assets/sprites/acc-cozy-scarf.png"
+    }
+  }
+}
