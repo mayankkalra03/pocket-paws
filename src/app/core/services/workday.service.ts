@@ -1,8 +1,14 @@
-import { computed, Injectable, OnDestroy, signal } from '@angular/core';
+import { computed, effect, Injectable, OnDestroy, signal } from '@angular/core';
 import { UnlistenFn } from '@tauri-apps/api/event';
 import { BreakReminderNotice, todayKey } from '../models/pocket-paws.models';
 import { PersistenceService } from './persistence.service';
 import { TauriBridgeService } from './tauri-bridge.service';
+
+interface ReminderSyncPayload {
+  reminder: BreakReminderNotice | null;
+  resetKind?: 'stretch' | 'water';
+  snoozeMinutes?: number;
+}
 
 export interface WorkdaySummary {
   enabled: boolean;
@@ -124,11 +130,28 @@ export class WorkdayService implements OnDestroy {
   private onStretchCallback: (() => void) | null = null;
   private unlistenReminder: UnlistenFn | null = null;
   private isPrimaryHost = false;
+  private lastStretchInterval: number | null = null;
+  private lastWaterInterval: number | null = null;
 
   constructor(
     private readonly persistence: PersistenceService,
     private readonly bridge: TauriBridgeService
-  ) {}
+  ) {
+    // Re-sync reminder clocks in the companion window whenever intervals change from Settings
+    effect(() => {
+      if (!this.persistence.ready()) return;
+      const r = this.persistence.state().reminders;
+      const now = Date.now();
+      if (this.lastStretchInterval !== null && r.stretchIntervalMinutes !== this.lastStretchInterval) {
+        this.nextStretchAtMs = now + r.stretchIntervalMinutes * 60 * 1000;
+      }
+      if (this.lastWaterInterval !== null && r.waterIntervalMinutes !== this.lastWaterInterval) {
+        this.nextWaterAtMs = now + r.waterIntervalMinutes * 60 * 1000;
+      }
+      this.lastStretchInterval = r.stretchIntervalMinutes;
+      this.lastWaterInterval = r.waterIntervalMinutes;
+    });
+  }
 
   start(callbacks?: {
     isPrimaryHost?: boolean;
@@ -142,8 +165,24 @@ export class WorkdayService implements OnDestroy {
 
     if (!this.unlistenReminder) {
       void this.bridge
-        .onEvent<BreakReminderNotice | null>('reminder://updated', (rem) => {
-          this.activeReminder.set(rem ?? null);
+        .onEvent<ReminderSyncPayload | BreakReminderNotice | null>('reminder://updated', (raw) => {
+          if (raw && 'reminder' in raw) {
+            this.activeReminder.set(raw.reminder);
+            if (raw.resetKind) {
+              const r = this.persistence.state().reminders;
+              const mins =
+                raw.snoozeMinutes ??
+                (raw.resetKind === 'stretch' ? r.stretchIntervalMinutes : r.waterIntervalMinutes);
+              const nextAt = Date.now() + mins * 60 * 1000;
+              if (raw.resetKind === 'stretch') {
+                this.nextStretchAtMs = nextAt;
+              } else {
+                this.nextWaterAtMs = nextAt;
+              }
+            }
+          } else {
+            this.activeReminder.set(raw ?? null);
+          }
         })
         .then((fn) => {
           this.unlistenReminder = fn;
@@ -173,7 +212,11 @@ export class WorkdayService implements OnDestroy {
       this.nextWaterAtMs = target;
     }
     this.activeReminder.set(null);
-    void this.bridge.broadcastReminder(null);
+    void this.bridge.broadcastReminder({
+      reminder: null,
+      resetKind: active.kind,
+      snoozeMinutes: minutes,
+    } satisfies ReminderSyncPayload);
   }
 
   dismissReminder(completed = false): void {
@@ -187,7 +230,10 @@ export class WorkdayService implements OnDestroy {
       this.nextWaterAtMs = now + r.waterIntervalMinutes * 60 * 1000;
     }
     this.activeReminder.set(null);
-    void this.bridge.broadcastReminder(null);
+    void this.bridge.broadcastReminder({
+      reminder: null,
+      resetKind: active.kind,
+    } satisfies ReminderSyncPayload);
 
     if (completed) {
       const key = todayKey();
@@ -255,7 +301,7 @@ export class WorkdayService implements OnDestroy {
         message: 'Take a quick moment to stretch.',
       };
       this.activeReminder.set(notice);
-      void this.bridge.broadcastReminder(notice);
+      void this.bridge.broadcastReminder({ reminder: notice } satisfies ReminderSyncPayload);
       this.onStretchCallback?.();
     } else if (r.waterEnabled && nowMs >= this.nextWaterAtMs) {
       const notice: BreakReminderNotice = {
@@ -265,7 +311,7 @@ export class WorkdayService implements OnDestroy {
         message: 'Time for a glass of water.',
       };
       this.activeReminder.set(notice);
-      void this.bridge.broadcastReminder(notice);
+      void this.bridge.broadcastReminder({ reminder: notice } satisfies ReminderSyncPayload);
     }
   }
 
