@@ -27,6 +27,35 @@
       <div class="fallback-pill">{{ loadError() }}</div>
     }
 
+    @if (workday.activeReminder(); as rem) {
+      <div
+        class="reminder-bubble"
+        (mousedown)="$event.stopPropagation()"
+        (mouseup)="$event.stopPropagation()"
+        (click)="$event.stopPropagation()"
+      >
+        <span class="bubble-label">{{ rem.kind === 'stretch' ? 'Stretch' : 'Water' }}</span>
+        <button
+          type="button"
+          class="bubble-btn ok"
+          title="Mark done"
+          (click)="completeBubbleReminder($event)"
+        >✓</button>
+        <button
+          type="button"
+          class="bubble-btn"
+          title="Snooze 10 minutes"
+          (click)="snoozeBubbleReminder($event)"
+        >10m</button>
+        <button
+          type="button"
+          class="bubble-btn"
+          title="Dismiss"
+          (click)="dismissBubbleReminder($event)"
+        >×</button>
+      </div>
+    }
+
     @if (focusTimer.isActive()) {
       <div class="focus-chip" title="Focus timer">
         <span class="dot"></span>

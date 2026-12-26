@@ -1,6 +1,8 @@
 import { computed, Injectable, OnDestroy, signal } from '@angular/core';
+import { UnlistenFn } from '@tauri-apps/api/event';
 import { BreakReminderNotice, todayKey } from '../models/pocket-paws.models';
 import { PersistenceService } from './persistence.service';
+import { TauriBridgeService } from './tauri-bridge.service';
 
 export interface WorkdaySummary {
   enabled: boolean;
@@ -120,13 +122,33 @@ export class WorkdayService implements OnDestroy {
   private pollInterval: ReturnType<typeof setInterval> | null = null;
   private onEndOfDayCallback: (() => void) | null = null;
   private onStretchCallback: (() => void) | null = null;
+  private unlistenReminder: UnlistenFn | null = null;
+  private isPrimaryHost = false;
 
-  constructor(private readonly persistence: PersistenceService) {}
+  constructor(
+    private readonly persistence: PersistenceService,
+    private readonly bridge: TauriBridgeService
+  ) {}
 
-  start(callbacks?: { onEndOfDay?: () => void; onStretch?: () => void }): void {
+  start(callbacks?: {
+    isPrimaryHost?: boolean;
+    onEndOfDay?: () => void;
+    onStretch?: () => void;
+  }): void {
+    this.isPrimaryHost = callbacks?.isPrimaryHost ?? false;
     this.onEndOfDayCallback = callbacks?.onEndOfDay ?? null;
     this.onStretchCallback = callbacks?.onStretch ?? null;
     this.resetReminderClocks();
+
+    if (!this.unlistenReminder) {
+      void this.bridge
+        .onEvent<BreakReminderNotice | null>('reminder://updated', (rem) => {
+          this.activeReminder.set(rem ?? null);
+        })
+        .then((fn) => {
+          this.unlistenReminder = fn;
+        });
+    }
 
     if (this.pollInterval) clearInterval(this.pollInterval);
     // Low-frequency 30s check — light on CPU and immune to drift via Date.now()
@@ -151,6 +173,7 @@ export class WorkdayService implements OnDestroy {
       this.nextWaterAtMs = target;
     }
     this.activeReminder.set(null);
+    void this.bridge.broadcastReminder(null);
   }
 
   dismissReminder(completed = false): void {
@@ -164,6 +187,7 @@ export class WorkdayService implements OnDestroy {
       this.nextWaterAtMs = now + r.waterIntervalMinutes * 60 * 1000;
     }
     this.activeReminder.set(null);
+    void this.bridge.broadcastReminder(null);
 
     if (completed) {
       const key = todayKey();
@@ -212,27 +236,36 @@ export class WorkdayService implements OnDestroy {
       this.onEndOfDayCallback?.();
     }
 
-    // Skip reminders during meeting mode, quiet hours, or if one is already open
-    if (state.context.meetingMode || this.activeReminder() || this.isQuietHours(new Date(nowMs))) {
+    // Only the primary companion window schedules new reminders so notifications never fire twice
+    if (
+      !this.isPrimaryHost ||
+      state.context.meetingMode ||
+      this.activeReminder() ||
+      this.isQuietHours(new Date(nowMs))
+    ) {
       return;
     }
 
     const r = state.reminders;
     if (r.stretchEnabled && nowMs >= this.nextStretchAtMs) {
-      this.activeReminder.set({
+      const notice: BreakReminderNotice = {
         id: `stretch-${nowMs}`,
         kind: 'stretch',
         title: 'Stretch break',
         message: 'Take a quick moment to stretch.',
-      });
+      };
+      this.activeReminder.set(notice);
+      void this.bridge.broadcastReminder(notice);
       this.onStretchCallback?.();
     } else if (r.waterEnabled && nowMs >= this.nextWaterAtMs) {
-      this.activeReminder.set({
+      const notice: BreakReminderNotice = {
         id: `water-${nowMs}`,
         kind: 'water',
         title: 'Water break',
         message: 'Time for a glass of water.',
-      });
+      };
+      this.activeReminder.set(notice);
+      void this.bridge.broadcastReminder(notice);
     }
   }
 
@@ -261,6 +294,10 @@ export class WorkdayService implements OnDestroy {
     if (this.pollInterval) {
       clearInterval(this.pollInterval);
       this.pollInterval = null;
+    }
+    if (this.unlistenReminder) {
+      this.unlistenReminder();
+      this.unlistenReminder = null;
     }
   }
 }

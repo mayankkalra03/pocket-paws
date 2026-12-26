@@ -161,6 +161,18 @@ export class TauriBridgeService {
     }
   }
 
+  async broadcastReminder(payload: unknown): Promise<void> {
+    if (this.isTauri) {
+      try {
+        await invoke('broadcast_reminder', { payload });
+      } catch {
+        // Ignore broadcast error
+      }
+    } else {
+      this.channel?.postMessage({ event: 'reminder://updated', payload });
+    }
+  }
+
   async onEvent<T>(eventName: string, handler: (payload: T) => void): Promise<UnlistenFn> {
     if (this.isTauri) {
       return listen<T>(eventName, (ev) => handler(ev.payload));

@@ -134,6 +134,7 @@ export class CompanionComponent implements OnInit, AfterViewInit, OnDestroy {
     });
 
     this.workday.start({
+      isPrimaryHost: true,
       onEndOfDay: () => this.petMachine.triggerCelebration('Workday complete!'),
       onStretch: () => this.petMachine.triggerStretch(),
     });
@@ -227,6 +228,22 @@ export class CompanionComponent implements OnInit, AfterViewInit, OnDestroy {
   petDog(): void {
     this.petMachine.triggerPet();
     this.progression.recordPet();
+  }
+
+  completeBubbleReminder(ev: MouseEvent): void {
+    ev.stopPropagation();
+    this.workday.dismissReminder(true);
+    this.petMachine.triggerHappy('Good break!');
+  }
+
+  snoozeBubbleReminder(ev: MouseEvent): void {
+    ev.stopPropagation();
+    this.workday.snoozeReminder(10);
+  }
+
+  dismissBubbleReminder(ev: MouseEvent): void {
+    ev.stopPropagation();
+    this.workday.dismissReminder(false);
   }
 
   openPanel(tab?: string): void {

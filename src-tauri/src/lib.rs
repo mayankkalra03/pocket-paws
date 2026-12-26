@@ -187,6 +187,11 @@ fn emit_pet_action(app: AppHandle, action: String) {
     let _ = app.emit("pet://action", action);
 }
 
+#[tauri::command]
+fn broadcast_reminder(app: AppHandle, payload: Option<serde_json::Value>) {
+    let _ = app.emit("reminder://updated", payload);
+}
+
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     tauri::Builder::default()
@@ -252,6 +257,7 @@ pub fn run() {
             set_autostart,
             register_hide_shortcut,
             emit_pet_action,
+            broadcast_reminder,
         ])
         .run(tauri::generate_context!())
         .expect("error while running Pocket Paws");

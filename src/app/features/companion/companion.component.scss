@@ -44,6 +44,67 @@
   pointer-events: none;
 }
 
+.reminder-bubble {
+  position: absolute;
+  top: 4px;
+  left: 50%;
+  transform: translateX(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 6px 3px 8px;
+  border-radius: 999px;
+  background: var(--pp-bg);
+  color: var(--pp-ink);
+  border: 1px solid var(--pp-border-strong);
+  font-size: 11px;
+  line-height: 1.2;
+  white-space: nowrap;
+  box-shadow: 0 4px 12px rgba(48, 42, 36, 0.16);
+  animation: fade-up 160ms ease-out;
+}
+
+.reminder-bubble::after {
+  content: '';
+  position: absolute;
+  bottom: -5px;
+  left: 50%;
+  transform: translateX(-50%) rotate(45deg);
+  width: 7px;
+  height: 7px;
+  background: var(--pp-bg);
+  border-right: 1px solid var(--pp-border-strong);
+  border-bottom: 1px solid var(--pp-border-strong);
+}
+
+.bubble-label {
+  font-weight: 600;
+  margin-right: 2px;
+}
+
+.bubble-btn {
+  padding: 1px 5px;
+  border-radius: 999px;
+  font-size: 10.5px;
+  color: var(--pp-ink-muted);
+  background: var(--pp-surface);
+  transition: background-color 120ms ease, color 120ms ease;
+}
+
+.bubble-btn:hover {
+  background: var(--pp-surface-hover);
+  color: var(--pp-ink);
+}
+
+.bubble-btn.ok {
+  background: var(--pp-sage-strong);
+  color: #fffdf8;
+}
+
+.bubble-btn.ok:hover {
+  opacity: 0.9;
+}
+
 .focus-chip {
   position: absolute;
   bottom: 2px;
