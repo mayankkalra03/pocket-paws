@@ -1,6 +1,10 @@
-# Pocket Paws
+# Pocket Paws — A Quiet Golden Retriever Companion for Your Windows Desktop
 
-A charming, ambient Windows desktop companion — a small golden retriever that keeps you company on your desktop while you work. Built with **Tauri 2 (Rust)** and **Angular 19 (standalone components, strict TypeScript)**.
+A calm, ambient golden retriever that lives unobtrusively on your Windows desktop while you work. Built with **Tauri 2 (Rust)** and **Angular 19 (standalone components, strict TypeScript)**—completely local, lightweight, and never steals keyboard focus.
+
+<p align="center">
+  <img src="docs/demo.gif" alt="Pocket Paws golden retriever companion in action on Windows" width="600" />
+</p>
 
 ## Highlights
 - **Handcrafted 2D pixel-art golden retriever**: 11 animation states (`idle`, `blink`, `sit`, `walk`, `sleep`, `tail_wag`, `stretch`, `happy`, `eating`, `playing`, `curious`), 4 unlockable neck accessories, and custom Windows app/tray icons generated reproducibly via `scripts/generate-sprites.mjs`.
