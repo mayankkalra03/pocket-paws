@@ -737,3 +737,39 @@
   font-size: 11.5px;
   color: var(--pp-danger);
 }
+
+.panel-colophon {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 7px 16px;
+  border-top: 1px solid var(--pp-border);
+  background: var(--pp-surface-elevated);
+  font-size: 11px;
+  color: var(--pp-ink-subtle);
+  flex-shrink: 0;
+}
+
+.brand-mark {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-family: var(--font-display);
+  letter-spacing: 0.02em;
+  color: var(--pp-ink-muted);
+}
+
+.mark-dot {
+  color: var(--pp-caramel);
+  font-weight: 600;
+}
+
+.mark-accent {
+  color: var(--pp-ink);
+  font-weight: 500;
+}
+
+.version-tag {
+  font-variant-numeric: tabular-nums;
+  opacity: 0.8;
+}
