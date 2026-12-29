@@ -6,6 +6,16 @@ A calm, ambient golden retriever that lives unobtrusively on your Windows deskto
   <img src="docs/demo.gif" alt="Pocket Paws golden retriever companion in action on Windows" width="600" />
 </p>
 
+<p align="center">
+  <a href="https://github.com/mayankkalra03/pocket-paws/releases/latest">
+    <img src="https://img.shields.io/badge/Download_for_Windows-Latest_Release-879B83?style=for-the-badge&logo=windows&logoColor=F4EFE5" alt="Download Pocket Paws for Windows" />
+  </a>
+</p>
+
+<p align="center">
+  <sub>Windows 10 / 11 (x64) · No Node or Rust required · If Windows SmartScreen prompts on first run, choose <strong>More info → Run anyway</strong>.</sub>
+</p>
+
 ## Highlights
 - **Handcrafted 2D pixel-art golden retriever**: 11 animation states (`idle`, `blink`, `sit`, `walk`, `sleep`, `tail_wag`, `stretch`, `happy`, `eating`, `playing`, `curious`), 4 unlockable neck accessories, and custom Windows app/tray icons generated reproducibly via `scripts/generate-sprites.mjs`.
 - **Unobtrusive Windows desktop companion**: Transparent, frameless, `WS_EX_NOACTIVATE` window that never steals keyboard focus, supports drag-to-move with multi-monitor & high-DPI clamping, adjustable size, always-on-top, click-through mode (always reversible from the system tray), and instant hide via global shortcut (`Ctrl+Shift+P` by default).

@@ -1,6 +1,6 @@
 [package]
 name = "pocket-paws"
-version = "1.0.0"
+version = "1.0.1"
 description = "Pocket Paws — A charming virtual golden retriever desktop companion"
 authors = ["Pocket Paws"]
 edition = "2021"
